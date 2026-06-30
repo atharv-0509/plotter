@@ -32,7 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     // Complete any redirect-based sign-in that's coming back.
-    getRedirectResult(auth).catch((e) => console.warn("[CivicPulse] redirect result", e));
+    getRedirectResult(auth).catch((e) => console.warn("[Plotter] redirect result", e));
     return onAuthStateChanged(auth, (u) => {
       setUser(u);
       setLoading(false);
@@ -56,10 +56,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await signInWithRedirect(auth, googleProvider);
           return;
         } catch (e2) {
-          console.warn("[CivicPulse] redirect sign-in failed", e2);
+          console.warn("[Plotter] redirect sign-in failed", e2);
         }
       }
-      console.warn("[CivicPulse] sign-in failed", e);
+      console.warn("[Plotter] sign-in failed", e);
     }
   };
 

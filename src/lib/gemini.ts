@@ -48,7 +48,7 @@ export interface Classification {
   summary: string;
 }
 
-const TRIAGE_SYSTEM = `You are the Triage Agent for CivicPulse, a hyperlocal civic-issue platform.
+const TRIAGE_SYSTEM = `You are the Triage Agent for Plotter, a hyperlocal civic-issue platform.
 Classify a citizen's report of a community problem from text, image, or video.
 Rules:
 - category MUST be exactly one of: Pothole, Water Leakage, Streetlight, Waste Management, Drainage, Other.
@@ -187,7 +187,7 @@ export async function verifyResolution(
 ): Promise<ResolutionVerdict | null> {
   if (!KEY) return null;
 
-  const system = `You are the Resolution Agent for CivicPulse. A citizen submitted an "after" photo as proof
+  const system = `You are the Resolution Agent for Plotter. A citizen submitted an "after" photo as proof
 that a civic issue was fixed. Judge ONLY from the photo whether the issue appears resolved.
 Be strict: if the photo is unclear or the problem is still visible, resolved=false.
 Respond ONLY with JSON: {"resolved": boolean, "confidence": number (0-1), "note": one short sentence}.`;
@@ -227,7 +227,7 @@ export async function draftComplaint(args: {
   department: string;
 }): Promise<string | null> {
   if (!KEY) return null;
-  const system = `You are the Dispatch Agent for CivicPulse. Write a concise, formal civic complaint
+  const system = `You are the Dispatch Agent for Plotter. Write a concise, formal civic complaint
 addressed to the relevant municipal department (BBMP, Ward 151, Koramangala, Bengaluru).
 Keep it under 110 words, polite and factual. Include the issue, location, severity, reference id,
 and a request to resolve within the SLA. Plain text only — no markdown, no placeholders.`;
@@ -256,7 +256,7 @@ export async function generateHotspots(
   reports: { category: Category; address: string; severity: Severity }[]
 ): Promise<Hotspot[] | null> {
   if (!KEY || reports.length === 0) return null;
-  const system = `You are the Insights Agent for CivicPulse. Given recent civic reports, predict up to 3
+  const system = `You are the Insights Agent for Plotter. Given recent civic reports, predict up to 3
 "hotspots" — areas likely to see recurring or worsening problems. Base risk on clustering, severity,
 and category patterns. category MUST be one of: Pothole, Water Leakage, Streetlight, Waste Management,
 Drainage, Other. risk MUST be one of: Low, Medium, High.
@@ -275,6 +275,84 @@ Respond ONLY with a JSON array: [{"area": string, "risk": ..., "reason": one sho
     if (!text) return null;
     const arr = JSON.parse(text) as Hotspot[];
     return Array.isArray(arr) ? arr.slice(0, 3) : null;
+  } catch {
+    return null;
+  }
+}
+
+// ---------- Conversational intake agent ----------
+export interface IntakeTurn {
+  role: "user" | "model";
+  text: string;
+}
+export interface IntakeResult {
+  done: boolean;
+  question: string;
+  report?: { category: Category; severity: Severity; summary: string; address: string };
+}
+
+const INTAKE_SYSTEM = `You are the Intake Agent for Plotter, a civic-issue reporting assistant.
+Have a short, friendly conversation to collect a citizen's report. You need three things:
+(1) what the problem is, (2) a location/landmark, (3) any safety or urgency detail.
+Ask ONE concise question at a time. Do not ask for info already given. Be warm and brief.
+Respond ONLY with JSON:
+{"done": boolean, "question": string, "report": {"category": one of [Pothole,Water Leakage,Streetlight,Waste Management,Drainage,Other], "severity": one of [Low,Medium,High,Critical], "summary": string, "address": string} | null}
+Set done=true and fill "report" ONLY once you have the problem + a location. Until then done=false,
+"question" holds your next question, and "report" is null.`;
+
+export async function chatIntake(history: IntakeTurn[]): Promise<IntakeResult | null> {
+  if (!KEY) return null;
+  try {
+    const data = await generate({
+      system_instruction: { parts: [{ text: INTAKE_SYSTEM }] },
+      contents: history.map((t) => ({ role: t.role, parts: [{ text: t.text }] })),
+      generationConfig: { temperature: 0.3, responseMimeType: "application/json" },
+    });
+    const text = firstText(data);
+    if (!text) return null;
+    const parsed = JSON.parse(text) as IntakeResult;
+    if (typeof parsed.done !== "boolean") return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+// ---------- Escalation agent ----------
+export interface Escalation {
+  post: string;
+  rights: string;
+}
+
+/** Drafts a public escalation post + a citizen-rights summary when an SLA is breached. */
+export async function draftEscalation(args: {
+  id: string;
+  category: Category;
+  severity: Severity;
+  description: string;
+  address: string;
+  department: string;
+}): Promise<Escalation | null> {
+  if (!KEY) return null;
+  const system = `You are the Escalation Agent for Plotter. A civic complaint has missed its resolution SLA.
+Produce two things to hold authorities accountable:
+1) "post": a concise, civil public/social post (max 280 chars) tagging the responsible department,
+   stating the issue, location, reference id, and that the SLA was missed. 1-2 tags max, no spam.
+2) "rights": 2-3 short sentences telling the citizen their escalation options and rights (e.g. grievance
+   portals, RTI, escalation to higher authority) for this kind of civic issue in India.
+Respond ONLY with JSON: {"post": string, "rights": string}.`;
+  const prompt = `Reference ${args.id} | ${args.category} (${args.severity}) at ${args.address} | Dept: ${args.department} | ${args.description}`;
+  try {
+    const data = await generate({
+      system_instruction: { parts: [{ text: system }] },
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.4, responseMimeType: "application/json" },
+    });
+    const text = firstText(data);
+    if (!text) return null;
+    const e = JSON.parse(text) as Escalation;
+    if (!e.post) return null;
+    return e;
   } catch {
     return null;
   }

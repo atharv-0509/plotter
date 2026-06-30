@@ -13,8 +13,8 @@ import {
 } from "firebase/firestore";
 import type { AgentStep, Category, Issue, IssueStatus, Severity } from "./types";
 import { CATEGORY_META, MOCK_ISSUES } from "./data/mock";
-import { classifyReport, draftComplaint, groundVerification, verifyResolution } from "./lib/gemini";
-import type { ResolutionVerdict } from "./lib/gemini";
+import { classifyReport, draftComplaint, draftEscalation, groundVerification, verifyResolution } from "./lib/gemini";
+import type { Escalation, ResolutionVerdict } from "./lib/gemini";
 import { db, firebaseEnabled } from "./lib/firebase";
 
 interface NewReport {
@@ -45,6 +45,8 @@ interface Store {
   ) => Promise<ResolutionVerdict | null>;
   /** Authority manual status override (logged on the timeline). */
   setStatus: (id: string, status: IssueStatus) => void;
+  /** Escalation Agent: draft a public escalation + citizen-rights summary on SLA breach. */
+  escalateIssue: (id: string) => Promise<Escalation | null>;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -90,7 +92,7 @@ export function IssuesProvider({ children }: { children: ReactNode }) {
         setIssues(snap.docs.map((d) => d.data() as Issue));
       },
       (err) => {
-        console.warn("[CivicPulse] Firestore unavailable — using in-memory data.", err.message);
+        console.warn("[Plotter] Firestore unavailable — using in-memory data.", err.message);
         persistRef.current = false;
         setPersisted(false);
       }
@@ -302,9 +304,41 @@ export function IssuesProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const escalateIssue = useCallback(
+    async (id: string) => {
+      const issue = issues.find((i) => i.id === id);
+      if (!issue) return null;
+      const esc = await draftEscalation({
+        id,
+        category: issue.category,
+        severity: issue.severity,
+        description: issue.description,
+        address: issue.address,
+        department: issue.department,
+      });
+      const step: AgentStep = {
+        agent: "Escalation Agent",
+        action: esc ? "Drafted public escalation" : "Flagged for escalation",
+        detail: esc
+          ? `SLA missed — Gemini drafted a public escalation post tagging ${issue.department} plus a citizen-rights summary.`
+          : "SLA missed — escalation queued for manual review.",
+        at: new Date().toISOString(),
+        tool: "Gemini",
+      };
+      const patch: Partial<Issue> = esc ? { escalationPost: esc.post, escalationRights: esc.rights } : {};
+      if (persistRef.current && db) {
+        updateDoc(doc(db, "issues", id), { ...patch, steps: arrayUnion(step) }).catch(() => {});
+      } else {
+        setIssues((prev) => prev.map((i) => (i.id === id ? { ...i, ...patch, steps: [...i.steps, step] } : i)));
+      }
+      return esc;
+    },
+    [issues]
+  );
+
   const value = useMemo(
-    () => ({ issues, persisted, getIssue, upvote, confirm, submitReport, resolveIssue, setStatus }),
-    [issues, persisted, getIssue, upvote, confirm, submitReport, resolveIssue, setStatus]
+    () => ({ issues, persisted, getIssue, upvote, confirm, submitReport, resolveIssue, setStatus, escalateIssue }),
+    [issues, persisted, getIssue, upvote, confirm, submitReport, resolveIssue, setStatus, escalateIssue]
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

@@ -2,6 +2,8 @@ import {
   BrainCircuit,
   ExternalLink,
   type LucideIcon,
+  Megaphone,
+  MessagesSquare,
   Radio,
   Search,
   Send,
@@ -12,12 +14,14 @@ import type { AgentStep } from "../types";
 import { timeAgo } from "../lib/format";
 
 const AGENT_ICON: Record<AgentStep["agent"], LucideIcon> = {
+  "Intake Agent": MessagesSquare,
   "Triage Agent": BrainCircuit,
   "Verification Agent": ShieldCheck,
   "Dispatch Agent": Send,
   "Tracking Agent": Radio,
   "Resolution Agent": Search,
   "Insights Agent": TrendingUp,
+  "Escalation Agent": Megaphone,
 };
 
 const TOOL_STYLE: Record<NonNullable<AgentStep["tool"]>, string> = {

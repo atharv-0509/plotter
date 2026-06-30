@@ -1,8 +1,8 @@
-# ⚡ CivicPulse — Agentic Hyperlocal Problem Solver
+# ⚡ Plotter — Agentic Hyperlocal Problem Solver
 
 > Vibe2Ship (Coding Ninjas × Google for Developers) — Problem Statement: **Community Hero – Hyperlocal Problem Solver**
 
-CivicPulse turns a citizen's raw report (photo / voice / text) into a **filed, tracked, and verified
+Plotter turns a citizen's raw report (photo / voice / text) into a **filed, tracked, and verified
 resolution** — driven by a pipeline of autonomous AI agents, with humans only confirming. It's not a
 "log a complaint" form; the agents do the work: classify, validate, deduplicate, route to the correct
 municipal department, file the official complaint, track the SLA, escalate when late, and verify the fix.
@@ -11,7 +11,7 @@ municipal department, file the official complaint, track the SLA, escalate when 
 
 ## Why this wins (mapped to the evaluation matrix)
 
-| Judging pillar | How CivicPulse delivers |
+| Judging pillar | How Plotter delivers |
 | --- | --- |
 | **Agentic Depth** | A 6-agent pipeline (Triage → Verification → Dispatch → Tracking → Resolution → Insights) built on Google **Genkit**, using Gemini function-calling & tool use. Each step is autonomous and multi-tool. |
 | **Google Tools Usage** | Gemini 2.x multimodal, **Grounding with Google Search + Google Maps**, Maps Platform (markers / heatmap / Places / Geocoding), Firebase (Auth, Firestore, Storage, FCM, Hosting), Genkit. |

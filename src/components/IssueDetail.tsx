@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Bot, Camera, Check, CheckCircle2, FileText, Mail, MapPin, ScanSearch, ThumbsUp } from "lucide-react";
+import { Bot, Camera, Check, CheckCircle2, Copy, FileText, Mail, MapPin, Megaphone, ScanSearch, Share2, ThumbsUp } from "lucide-react";
 import type { Issue } from "../types";
 import type { ResolutionVerdict } from "../lib/gemini";
 import { CATEGORY_META, SEVERITY_META } from "../data/mock";
@@ -18,7 +18,7 @@ const STAGES: Issue["status"][] = [
 ];
 
 export default function IssueDetail({ issue }: { issue: Issue }) {
-  const { upvote, confirm, resolveIssue } = useIssues();
+  const { upvote, confirm, resolveIssue, escalateIssue } = useIssues();
   const toast = useToast();
   const cat = CATEGORY_META[issue.category];
   const sev = SEVERITY_META[issue.severity];
@@ -28,6 +28,14 @@ export default function IssueDetail({ issue }: { issue: Issue }) {
   const proofRef = useRef<HTMLInputElement>(null);
   const [verifying, setVerifying] = useState(false);
   const [verdict, setVerdict] = useState<ResolutionVerdict | null>(null);
+  const [escalating, setEscalating] = useState(false);
+
+  async function onEscalate() {
+    setEscalating(true);
+    const e = await escalateIssue(issue.id);
+    setEscalating(false);
+    toast(e ? "Escalation drafted by Gemini" : "Couldn't draft — try again", e ? "success" : "warn");
+  }
 
   function onProof(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
@@ -191,6 +199,61 @@ export default function IssueDetail({ issue }: { issue: Issue }) {
           ) : (
             <button className="btn-primary w-full" onClick={() => proofRef.current?.click()}>
               <Camera className="h-4 w-4" /> Upload proof photo
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Escalation — public accountability when the SLA is breached */}
+      {issue.status !== "Resolved" && (
+        <div className="card">
+          <div className="mb-1 flex flex-wrap items-center gap-2">
+            <Megaphone className="h-4 w-4 text-red-600" />
+            <span className="text-sm font-bold text-ink">Escalate</span>
+            {sla.tone === "late" && <span className="chip bg-red-50 text-red-700">SLA breached</span>}
+            <span className="chip bg-brand-50 text-brand-700">AI accountability</span>
+          </div>
+          <p className="mb-3 text-[13px] text-muted">
+            If the authority misses the SLA, the Escalation Agent drafts a public post tagging them plus your rights &amp; next steps.
+          </p>
+          {escalating ? (
+            <div className="flex items-center gap-2 text-sm text-muted">
+              <span className="h-2 w-2 animate-pulseDot rounded-full bg-red-500" />
+              Gemini is drafting the escalation…
+            </div>
+          ) : issue.escalationPost ? (
+            <div className="space-y-2">
+              <div className="whitespace-pre-wrap rounded-xl bg-gray-50 p-3 text-[13px] leading-snug text-ink ring-1 ring-black/5">
+                {issue.escalationPost}
+              </div>
+              {issue.escalationRights && (
+                <div className="rounded-xl bg-amber-50 p-3 text-[12px] leading-snug text-amber-800">
+                  <span className="font-bold">Your rights:</span> {issue.escalationRights}
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  className="btn-ghost"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(issue.escalationPost ?? "");
+                    toast("Escalation post copied");
+                  }}
+                >
+                  <Copy className="h-4 w-4" /> Copy post
+                </button>
+                <a
+                  className="btn-ghost"
+                  href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(issue.escalationPost)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <Share2 className="h-4 w-4" /> Share to X
+                </a>
+              </div>
+            </div>
+          ) : (
+            <button className="btn-primary w-full" onClick={onEscalate}>
+              <Megaphone className="h-4 w-4" /> Draft public escalation
             </button>
           )}
         </div>

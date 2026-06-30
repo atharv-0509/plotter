@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { Award, BarChart3, Landmark, type LucideIcon, MapPin, Megaphone, PlusCircle } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { useIssues } from "../store";
@@ -16,16 +16,30 @@ export default function Layout() {
   const { user, signIn, logout, reporterName } = useAuth();
   const { issues } = useIssues();
   const { stats } = statsFor(issues, reporterName);
+  const location = useLocation();
   return (
-    <div className="mx-auto flex min-h-full max-w-md flex-col bg-[#f6f7fb] sm:max-w-lg">
+    <div className="mx-auto flex min-h-full max-w-md flex-col bg-[#f8f9fb] sm:max-w-lg">
       {/* Top bar */}
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-black/5 bg-white/90 px-4 py-3 backdrop-blur">
         <div className="flex items-center gap-2">
-          <img src="/logo.png" alt="CivicPulse" className="h-9 w-9 rounded-xl object-cover shadow-card" />
+          <img src="/logo.svg" alt="Plotter" className="h-9 w-9" />
           <div className="leading-tight">
-            <div className="text-base font-extrabold tracking-tight text-ink">
-              Civic<span className="text-brand-600">Pulse</span>
-            </div>
+            <svg viewBox="0 0 250 52" className="h-[18px] w-auto" role="img" aria-label="Plotter">
+              <text
+                id="plotter-wordmark"
+                x="0"
+                y="41"
+                fontFamily="Poppins, sans-serif"
+                fontWeight="700"
+                fontSize="46"
+                letterSpacing="-2"
+                fill="#0d1326"
+              >
+                Plotter
+              </text>
+              {/* joined tt crossbar (ligature) */}
+              <rect x="62" y="13.5" width="39" height="5.5" rx="1" fill="#0d1326" />
+            </svg>
             <div className="text-[11px] font-medium text-muted">Agentic civic resolver</div>
           </div>
         </div>
@@ -55,8 +69,10 @@ export default function Layout() {
       </header>
 
       {/* Page */}
-      <main className="flex-1 px-4 pb-28 pt-4">
-        <Outlet />
+      <main className="flex-1 px-4 pb-28 pt-5">
+        <div key={location.pathname} className="animate-pageIn">
+          <Outlet />
+        </div>
       </main>
 
       {/* Bottom nav */}
@@ -68,13 +84,20 @@ export default function Layout() {
                 to={n.to}
                 end={n.end}
                 className={({ isActive }) =>
-                  `flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold transition ${
+                  `flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold transition-colors ${
                     isActive ? "text-brand-600" : "text-muted hover:text-ink"
                   }`
                 }
               >
-                <n.icon className="h-5 w-5" />
-                {n.label}
+                {({ isActive }) => (
+                  <>
+                    <n.icon
+                      className={`h-5 w-5 transition-transform duration-200 ${isActive ? "scale-110" : ""}`}
+                      strokeWidth={isActive ? 2.6 : 2}
+                    />
+                    <span className={isActive ? "font-bold" : ""}>{n.label}</span>
+                  </>
+                )}
               </NavLink>
             </li>
           ))}

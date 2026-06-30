@@ -10,7 +10,7 @@
     <rect width="96" height="96" rx="24" fill="#ffffff" opacity="0.15" />
     <path d="M54 16 L26 56 H46 L42 84 L72 44 H52 Z" fill="#ffffff" />
   </g>
-  <text x="216" y="200" font-family="Inter, Segoe UI, sans-serif" font-size="80" font-weight="800" fill="#ffffff">CivicPulse</text>
+  <text x="216" y="200" font-family="Inter, Segoe UI, sans-serif" font-size="80" font-weight="800" fill="#ffffff">Plotter</text>
   <text x="98" y="320" font-family="Inter, Segoe UI, sans-serif" font-size="40" font-weight="600" fill="#dbe6ff">Agentic Hyperlocal Problem Solver</text>
   <text x="98" y="392" font-family="Inter, Segoe UI, sans-serif" font-size="30" font-weight="400" fill="#bcd3ff">From a citizen's photo or voice → classified, grounded, filed,</text>
   <text x="98" y="436" font-family="Inter, Segoe UI, sans-serif" font-size="30" font-weight="400" fill="#bcd3ff">tracked, and AI-verified resolution.</text>

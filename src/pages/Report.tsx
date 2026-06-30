@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Camera, ImagePlus, Mic, Sparkles } from "lucide-react";
+import { Camera, ImagePlus, MessagesSquare, Mic, Sparkles, Zap } from "lucide-react";
 import { useIssues } from "../store";
 import { useAuth } from "../lib/auth";
 import { useSpeech } from "../lib/useSpeech";
 import AgentTimeline from "../components/AgentTimeline";
+import ChatIntake from "../components/ChatIntake";
 import type { AgentStep } from "../types";
 import { MAP_CENTER } from "../data/mock";
 
@@ -39,6 +40,7 @@ export default function Report() {
   const [lang, setLang] = useState("en-IN");
   const [steps, setSteps] = useState<AgentStep[]>([]);
   const [newId, setNewId] = useState<string>();
+  const [mode, setMode] = useState<"form" | "chat">("form");
 
   const { supported: voiceSupported, listening, toggle: toggleVoice } = useSpeech((t) =>
     setDesc((d) => (d ? d + " " : "") + t)
@@ -88,16 +90,17 @@ export default function Report() {
     );
   }
 
-  function submit() {
+  function submit(override?: { description?: string; address?: string }) {
+    const isChat = !!override;
     const id = submitReport(
       {
-        description: desc,
-        imageUrl,
-        imageBase64,
-        mimeType,
+        description: override?.description ?? desc,
+        imageUrl: isChat ? undefined : imageUrl,
+        imageBase64: isChat ? undefined : imageBase64,
+        mimeType: isChat ? undefined : mimeType,
         lat: coords?.lat ?? MAP_CENTER.lat + (Math.random() - 0.5) * 0.01,
         lng: coords?.lng ?? MAP_CENTER.lng + (Math.random() - 0.5) * 0.01,
-        address: address || "Koramangala, Bengaluru",
+        address: override?.address ?? (address || "Koramangala, Bengaluru"),
         reportedBy: reporterName,
       },
       (step) => setSteps((s) => [...s, step])
@@ -116,7 +119,7 @@ export default function Report() {
         <div className="card">
           <div className="flex items-center gap-3">
             <div className="relative">
-              <img src="/logo.png" alt="CivicPulse" className="h-11 w-11 rounded-xl object-cover" />
+              <img src="/logo.svg" alt="Plotter" className="h-11 w-11" />
               {!done && (
                 <span className="absolute -right-1 -top-1 h-3.5 w-3.5 animate-pulseDot rounded-full bg-emerald-400 ring-2 ring-white" />
               )}
@@ -168,12 +171,36 @@ export default function Report() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-extrabold tracking-tight text-ink">Report an issue</h1>
+        <h1 className="font-display text-xl font-bold tracking-tight text-ink">Report an issue</h1>
         <p className="text-sm text-muted">
-          Snap a photo. Our agents classify it, file it with the right department, and track it for you.
+          Snap a photo, or just chat — our agents classify it, file it, and track it for you.
         </p>
       </div>
 
+      {/* Mode toggle */}
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-gray-100 p-1">
+        <button
+          onClick={() => setMode("form")}
+          className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold transition ${
+            mode === "form" ? "bg-white text-ink shadow-card" : "text-muted"
+          }`}
+        >
+          <Zap className="h-4 w-4" /> Quick form
+        </button>
+        <button
+          onClick={() => setMode("chat")}
+          className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold transition ${
+            mode === "chat" ? "bg-white text-ink shadow-card" : "text-muted"
+          }`}
+        >
+          <MessagesSquare className="h-4 w-4" /> Chat
+        </button>
+      </div>
+
+      {mode === "chat" ? (
+        <ChatIntake onComplete={(r) => submit(r)} />
+      ) : (
+        <>
       {/* Photo */}
       <div className="card">
         <input ref={fileRef} type="file" accept="image/*,video/*" hidden onChange={onFile} />
@@ -267,12 +294,14 @@ export default function Report() {
       </div>
 
       <button
-        onClick={submit}
+        onClick={() => submit()}
         disabled={!desc.trim() && !imageUrl}
         className="btn-primary w-full py-3 text-base disabled:opacity-50"
       >
         <Sparkles className="h-5 w-5" /> Submit to agents
       </button>
+        </>
+      )}
     </div>
   );
 }

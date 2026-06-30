@@ -19,12 +19,14 @@ export type IssueStatus =
 /** A single step produced by the agent pipeline, shown on the issue timeline. */
 export interface AgentStep {
   agent:
+    | "Intake Agent"
     | "Triage Agent"
     | "Verification Agent"
     | "Dispatch Agent"
     | "Tracking Agent"
     | "Resolution Agent"
-    | "Insights Agent";
+    | "Insights Agent"
+    | "Escalation Agent";
   action: string;
   detail: string;
   at: string; // ISO timestamp
@@ -55,6 +57,9 @@ export interface Issue {
   slaDueAt: string; // ISO
   /** Official complaint letter drafted by the Dispatch Agent (Gemini). */
   complaintDraft?: string;
+  /** Public escalation post + citizen-rights summary drafted by the Escalation Agent. */
+  escalationPost?: string;
+  escalationRights?: string;
   steps: AgentStep[];
 }
 

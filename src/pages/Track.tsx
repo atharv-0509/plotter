@@ -27,10 +27,10 @@ export default function Track() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-extrabold tracking-tight text-ink">My reports</h1>
+        <h1 className="font-display text-xl font-bold tracking-tight text-ink">My reports</h1>
         <p className="text-sm text-muted">{mine.length} reports · {mine.filter((i) => i.status === "Resolved").length} resolved</p>
       </div>
-      <div className="space-y-3">
+      <div className="stagger space-y-3">
         {mine.map((i) => (
           <IssueCard key={i.id} issue={i} onClick={() => navigate(`/track/${i.id}`)} />
         ))}

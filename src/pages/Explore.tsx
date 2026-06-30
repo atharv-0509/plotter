@@ -28,7 +28,7 @@ export default function Explore() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-extrabold tracking-tight text-ink">Community map</h1>
+        <h1 className="font-display text-xl font-bold tracking-tight text-ink">Community map</h1>
         <p className="text-sm text-muted">{filtered.length} live issues near you</p>
       </div>
 

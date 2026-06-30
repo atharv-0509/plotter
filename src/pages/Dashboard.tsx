@@ -26,7 +26,7 @@ export default function Dashboard() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-extrabold tracking-tight text-ink">Authority console</h1>
+        <h1 className="font-display text-xl font-bold tracking-tight text-ink">Authority console</h1>
         <p className="text-sm text-muted">Ward 151 — Koramangala · BBMP</p>
       </div>
 
@@ -48,7 +48,7 @@ export default function Dashboard() {
         ))}
       </div>
 
-      <div className="space-y-2">
+      <div className="stagger space-y-2">
         {rows.map((i) => {
           const cat = CATEGORY_META[i.category];
           const sev = SEVERITY_META[i.severity];

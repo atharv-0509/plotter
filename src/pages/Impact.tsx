@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Award, Radar } from "lucide-react";
+import { Award, CheckCircle2, Crown, Eye, Flag, Flame, Layers, Radar, Star, Trophy } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useIssues } from "../store";
 import { useAuth } from "../lib/auth";
 import { generateHotspots, type Hotspot } from "../lib/gemini";
@@ -54,10 +55,28 @@ export default function Impact() {
     };
   }, [issues.length]);
 
+  // Achievements — unlocked from real activity.
+  const achievements = useMemo(() => {
+    const mine = issues.filter((i) => i.reportedBy === displayName);
+    const cats = new Set(mine.map((i) => i.category)).size;
+    const list: { label: string; icon: LucideIcon; bg: string; fg: string; earned: boolean }[] = [
+      { label: "First Report", icon: Flag, bg: "bg-emerald-50", fg: "text-emerald-600", earned: stats.reports >= 1 },
+      { label: "On a Roll", icon: Flame, bg: "bg-orange-50", fg: "text-orange-600", earned: stats.reports >= 5 },
+      { label: "Resolver", icon: CheckCircle2, bg: "bg-sky-50", fg: "text-sky-600", earned: stats.resolved >= 1 },
+      { label: "Top 3 Ward", icon: Trophy, bg: "bg-amber-50", fg: "text-amber-600", earned: rank <= 3 },
+      { label: "Community Eye", icon: Eye, bg: "bg-purple-50", fg: "text-purple-600", earned: stats.upvotes >= 10 },
+      { label: "Multi-Domain", icon: Layers, bg: "bg-indigo-50", fg: "text-indigo-600", earned: cats >= 3 },
+      { label: "Civic Star", icon: Star, bg: "bg-teal-50", fg: "text-teal-600", earned: stats.points >= 500 },
+      { label: "Champion", icon: Crown, bg: "bg-pink-50", fg: "text-pink-600", earned: stats.points >= 1000 },
+    ];
+    return list;
+  }, [issues, displayName, stats, rank]);
+  const earnedCount = achievements.filter((a) => a.earned).length;
+
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-extrabold tracking-tight text-ink">Impact & insights</h1>
+        <h1 className="font-display text-xl font-bold tracking-tight text-ink">Impact & insights</h1>
         <p className="text-sm text-muted">Powered by the Insights Agent</p>
       </div>
 
@@ -156,6 +175,34 @@ export default function Impact() {
             <div className="text-lg font-bold">#{rank}</div>
             <div className="text-[11px] opacity-80">in ward</div>
           </div>
+        </div>
+      </div>
+
+      {/* achievements */}
+      <div className="card">
+        <div className="mb-4 flex items-center justify-between">
+          <span className="text-sm font-bold text-ink">🏅 Achievements</span>
+          <span className="chip bg-brand-50 text-brand-700">{earnedCount}/{achievements.length} unlocked</span>
+        </div>
+        <div className="grid grid-cols-4 gap-y-4">
+          {achievements.map((a) => (
+            <div key={a.label} className="flex flex-col items-center gap-1.5">
+              <div
+                className={`grid h-14 w-14 place-items-center rounded-2xl transition ${
+                  a.earned ? a.bg : "bg-gray-100"
+                } ${a.earned ? "" : "opacity-60"}`}
+              >
+                <a.icon className={`h-6 w-6 ${a.earned ? a.fg : "text-gray-300"}`} strokeWidth={2.2} />
+              </div>
+              <span
+                className={`px-0.5 text-center text-[10px] font-semibold leading-tight ${
+                  a.earned ? "text-ink" : "text-gray-400"
+                }`}
+              >
+                {a.label}
+              </span>
+            </div>
+          ))}
         </div>
       </div>
     </div>
